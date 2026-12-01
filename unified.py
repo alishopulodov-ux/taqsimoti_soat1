@@ -109,11 +109,11 @@ class Scheduler:
             if kind == 2 and n > PERIODS:
                 missed.append((rid, row.group, row.subject, str(n), "Лабораторный блок превышает длину дня"))
                 continue
-            blocks = [6]*(n//6) if kind == 1 else [n] if kind == 2 else [1]*n
             # A group can have no more than 60 periods in one week.
             if n > len(DAYS)*PERIODS:
                 missed.append((rid, row.group, row.subject, str(n), "Нагрузка больше недельной сетки"))
                 continue
+            blocks = [6]*(n//6) if kind == 1 else [n] if kind == 2 else [1]*n
             for length in blocks:
                 jobs.append((kind, length, rid, room))
         # Long, constrained blocks first. Single periods are spread across days.
@@ -153,6 +153,8 @@ class Scheduler:
     def manual_add(self, sem, week, rid, day, start):
         if self.stale(sem, week):
             raise ValueError("Нагрузка изменилась. Пересоберите неделю.")
+        if sem not in (1, 2) or not 1 <= week <= 52:
+            raise ValueError("Некорректное полугодие или неделя.")
         row = self.rows()[rid]
         kind, room = self.settings().get(rid, (0, ""))
         demand = target(row, sem, week)
