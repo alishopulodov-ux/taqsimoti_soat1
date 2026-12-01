@@ -1,0 +1,39 @@
+name: Professional 2.2 - Bilingual
+on:
+  push:
+    branches: [unified-lyceum]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install openpyxl==3.1.5 pyinstaller==6.19.0
+      - run: python prepare_bilingual.py
+      - name: Check bilingual calculations and authorized recovery
+        run: python bilingual.py --self-test
+      - name: Check login and both interface languages
+        run: python bilingual.py --ui-smoke
+      - name: Build and package one EXE
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --onefile --windowed --name Taqsimoti-Pro-2.2 bilingual.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force "package/source" | Out-Null
+          Copy-Item "dist/Taqsimoti-Pro-2.2.exe" "package/"
+          Copy-Item "README_BILINGUAL.md" "package/README.md"
+          Copy-Item "bilingual.py","prepare_bilingual.py","make_editions.py","lyceum_pro.py","lyceum.py","unified.py","load_data.py","main.py","localization.json","README_RU.md","README_TJ.md" "package/source/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Taqsimoti-Pro-2.2-Bilingual
+          path: package/
+          if-no-files-found: error
