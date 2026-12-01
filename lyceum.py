@@ -249,11 +249,15 @@ def run():
         menu.add_command(label="Ҷадвали дарсӣ",command=guard(lambda:FinalSchedule(root,db)))
         root.deiconify();root.mainloop()
     finally:
-        db.conn.close();root.destroy()
+        db.conn.close()
+        try:root.destroy()
+        except tk.TclError:pass
 
 def test():
     import tempfile
     from openpyxl import load_workbook
+    if sys.stdout is not None and hasattr(sys.stdout,"reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     u.test()
     with tempfile.TemporaryDirectory() as d:
         db=Database(Path(d)/"test.sqlite3")
