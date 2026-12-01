@@ -1,4 +1,4 @@
-name: Professional 2.1 - RU and TJ
+name: Professional 2.2 - Bilingual
 on:
   push:
     branches: [unified-lyceum]
@@ -9,10 +9,6 @@ permissions:
   contents: read
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [tj, ru]
     runs-on: windows-latest
     env:
       PYTHONUTF8: '1'
@@ -22,28 +18,22 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install openpyxl==3.1.5 pyinstaller==6.19.0
-      - run: python make_editions.py
-      - name: Check calculations and database
-        working-directory: editions/${{ matrix.language }}
-        run: python lyceum_pro.py --self-test
-      - name: Check main application screens
-        working-directory: editions/${{ matrix.language }}
-        run: python lyceum_pro.py --ui-smoke
-      - name: Build and package
+      - run: python prepare_bilingual.py
+      - name: Check bilingual calculations and authorized recovery
+        run: python bilingual.py --self-test
+      - name: Check login and both interface languages
+        run: python bilingual.py --ui-smoke
+      - name: Build and package one EXE
         shell: pwsh
         run: |
-          $language = "${{ matrix.language }}"
-          $upper = $language.ToUpper()
-          $source = "editions/$language"
-          python -m PyInstaller --noconfirm --onefile --windowed --name "Taqsimoti-Pro-$upper" "$source/lyceum_pro.py"
+          python -m PyInstaller --noconfirm --onefile --windowed --name Taqsimoti-Pro-2.2 bilingual.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory -Force "package/$language/source" | Out-Null
-          Copy-Item "dist/Taqsimoti-Pro-$upper.exe" "package/$language/"
-          Copy-Item "$source/*.py" "package/$language/source/"
-          Copy-Item "$source/requirements.txt" "package/$language/source/"
-          Copy-Item "$source/README.md" "package/$language/"
+          New-Item -ItemType Directory -Force "package/source" | Out-Null
+          Copy-Item "dist/Taqsimoti-Pro-2.2.exe" "package/"
+          Copy-Item "README_BILINGUAL.md" "package/README.md"
+          Copy-Item "bilingual.py","prepare_bilingual.py","make_editions.py","lyceum_pro.py","lyceum.py","unified.py","load_data.py","main.py","localization.json","README_RU.md","README_TJ.md" "package/source/"
       - uses: actions/upload-artifact@v4
         with:
-          name: Taqsimoti-Pro-2.1-${{ matrix.language }}
-          path: package/${{ matrix.language }}/
+          name: Taqsimoti-Pro-2.2-Bilingual
+          path: package/
           if-no-files-found: error
