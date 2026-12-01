@@ -87,7 +87,7 @@ class Pro:
         self.root=root;self.db=db;self.store=core.Store(db);self.store.apply_grid();self.scheduler=u.Scheduler(db)
         self.edit_id=None;self.page=None;self.status=tk.StringVar(value="Готово к работе.")
         root.title("Тақсимоти соатҳо • Professional "+VERSION)
-        root.geometry("1380x820");root.minsize(1000,650);root.configure(bg=BG)
+        root.geometry(f"{min(1380,root.winfo_screenwidth()-50)}x{min(820,root.winfo_screenheight()-100)}");root.minsize(1000,620);root.configure(bg=BG)
         style=ttk.Style(root);style.theme_use("clam")
         style.configure(".",font=("Segoe UI",10))
         style.configure("TFrame",background=BG);style.configure("TLabel",background=BG,foreground=INK)
@@ -238,9 +238,9 @@ class Pro:
         if subject is None:return
         spec=simpledialog.askstring("Ихтисос","Название специальности",initialvalue=row[1] if row else "",parent=self.root)
         if spec is None:return
-        a=simpledialog.askstring("План","Часы I полугодия",initialvalue=row[3] if row else "0",parent=self.root)
+        a=simpledialog.askstring("План","Часы I полугодия",initialvalue=(row[3] or "0") if row else "0",parent=self.root)
         if a is None:return
-        b=simpledialog.askstring("План","Часы II полугодия",initialvalue=row[4] if row else "0",parent=self.root)
+        b=simpledialog.askstring("План","Часы II полугодия",initialvalue=(row[4] or "0") if row else "0",parent=self.root)
         if b is None:return
         self.store.plan(group,subject,a,b,spec);self.fill(self.plan_table,self.store.plan_report())
     def plan_delete(self):
@@ -260,7 +260,7 @@ class Pro:
             c.bind("<<ComboboxSelected>>",lambda _:self.refresh_schedule())
         acts=ttk.Frame(self.body);acts.pack(fill="x")
         self.button(acts,"Построить неделю",self.build_week,True);self.button(acts,"Полугодие",self.build_sem)
-        self.button(acts,"Ручная правка / все группы",lambda:core.FinalSchedule(self.root,self.db))
+        self.button(acts,"Ручная правка / все группы",self.manual_schedule)
         self.button(acts,"Неразмещённые часы",self.remaining)
         ttk.Label(self.body,text="Сетка по выбранной группе • один столбец — учебный день • один ряд — академический урок").pack(anchor="w",pady=5)
         self.schedule_status=tk.StringVar();ttk.Label(self.body,textvariable=self.schedule_status,wraplength=850).pack(anchor="w")
@@ -299,6 +299,10 @@ class Pro:
         for week in range(1,max(w[sem-1] for w in self.db.groups().values())+1):
             missed+=len(self.scheduler.rebuild(sem,week))
         self.refresh_schedule();self.status.set(f"Полугодие построено. Неразмещённых блоков: {missed}.")
+    def manual_schedule(self):
+        window=core.FinalSchedule(self.root,self.db)
+        window.sem.set(self.sem.get());window.week.set(self.week.get());window.group.set(self.group.get())
+        window.refresh();self.root.wait_window(window.win);self.refresh_schedule()
     def remaining(self):
         if self.scheduler.stale(*self.current()):raise ValueError("Пересоберите устаревшую неделю.")
         rows=self.scheduler.report(*self.current())
