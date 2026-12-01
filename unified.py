@@ -62,7 +62,7 @@ class Scheduler:
     def fingerprint(self):
         values = [(r.id, r.teacher, r.subject, r.group, str(r.weekly1), str(r.weekly2),
                    r.weeks1, r.weeks2, str(r.assigned)) for r in self.rows().values()]
-        data = (values, sorted(self.settings().items()))
+        data = (values, sorted(self.settings().items()), DAYS, PERIODS)
         return hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()
 
     def stale(self, sem, week):
@@ -243,7 +243,7 @@ class ScheduleWindow:
         self.tree.delete(*self.tree.get_children())
         for day,p,rid,g,sub,t,room in self.s.slots(sem,week):
             if self.group.get() in ("Все",g):
-                self.tree.insert("","end",values=(DAYS[day],p,rid,g,sub,t,room))
+                self.tree.insert("","end",values=(DAYS[day] if day < len(DAYS) else "Старый день",p,rid,g,sub,t,room))
         self.status.set("Нагрузка изменилась: расписание устарело, пересоберите неделю."
             if self.s.stale(sem,week) else "Сетка: 6 дней × 10 академических уроков. Пустой кабинет не проверяется на занятость.")
 
@@ -297,6 +297,7 @@ class ScheduleWindow:
         self.s.manual_add(*self.period(),rid,d-1,p); self.refresh()
 
     def delete(self):
+        if self.s.stale(*self.period()): raise ValueError("Сначала пересоберите устаревшее расписание.")
         sel=self.tree.selection()
         if not sel:return
         day,p,rid,*_=self.tree.item(sel[0],"values")
